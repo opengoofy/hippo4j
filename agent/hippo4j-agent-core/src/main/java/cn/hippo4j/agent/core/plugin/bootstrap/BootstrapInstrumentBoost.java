@@ -272,10 +272,8 @@ public class BootstrapInstrumentBoost {
     private static void loadHighPriorityClass(Map<String, byte[]> loadedTypeMap,
                                               String className) throws PluginException {
         byte[] enhancedInstanceClassFile;
-        try {
-            String classResourceName = className.replaceAll("\\.", "/") + ".class";
-            InputStream resourceAsStream = AgentClassLoader.getDefault().getResourceAsStream(classResourceName);
-
+        String classResourceName = className.replaceAll("\\.", "/") + ".class";
+        try (InputStream resourceAsStream = AgentClassLoader.getDefault().getResourceAsStream(classResourceName)) {
             if (resourceAsStream == null) {
                 throw new PluginException("High priority class " + className + " not found.");
             }
