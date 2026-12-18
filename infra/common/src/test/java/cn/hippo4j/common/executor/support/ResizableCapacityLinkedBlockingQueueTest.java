@@ -22,7 +22,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
 import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -84,6 +87,64 @@ public class ResizableCapacityLinkedBlockingQueueTest {
         Assert.assertEquals(0, threadPoolExecutor.getCompletedTaskCount());
         Assert.assertEquals(4, myRejectedExecutionHandler.getCount());
 
+    }
+
+    @Test
+    public void testRemoveTailNodeKeepsQueueUsable() {
+        ResizableCapacityLinkedBlockingQueue<String> queue = new ResizableCapacityLinkedBlockingQueue<>(10);
+        queue.offer("a");
+        Assert.assertTrue(queue.remove("a"));
+        queue.offer("b");
+        Assert.assertEquals("b", queue.peek());
+        Assert.assertEquals("b", queue.poll());
+        Assert.assertEquals(0, queue.size());
+    }
+
+    @Test
+    public void testClearKeepsQueueUsable() {
+        ResizableCapacityLinkedBlockingQueue<String> queue = new ResizableCapacityLinkedBlockingQueue<>(10);
+        queue.offer("a");
+        queue.offer("b");
+        queue.clear();
+        queue.offer("c");
+        Assert.assertEquals("c", queue.poll());
+    }
+
+    @Test
+    public void testDrainToKeepsQueueUsable() {
+        ResizableCapacityLinkedBlockingQueue<String> queue = new ResizableCapacityLinkedBlockingQueue<>(10);
+        queue.offer("a");
+        queue.offer("b");
+        List<String> drained = new ArrayList<>();
+        Assert.assertEquals(2, queue.drainTo(drained));
+        Assert.assertEquals(Arrays.asList("a", "b"), drained);
+        queue.offer("c");
+        Assert.assertEquals("c", queue.poll());
+    }
+
+    @Test
+    public void testDrainToMaxElementsKeepsQueueUsable() {
+        ResizableCapacityLinkedBlockingQueue<String> queue = new ResizableCapacityLinkedBlockingQueue<>(10);
+        queue.offer("a");
+        queue.offer("b");
+        List<String> drained = new ArrayList<>();
+        Assert.assertEquals(2, queue.drainTo(drained, 5));
+        queue.offer("c");
+        Assert.assertEquals("c", queue.poll());
+    }
+
+    @Test
+    public void testIteratorRemoveTailNodeKeepsQueueUsable() {
+        ResizableCapacityLinkedBlockingQueue<String> queue = new ResizableCapacityLinkedBlockingQueue<>(10);
+        queue.offer("a");
+        queue.offer("b");
+        Iterator<String> iterator = queue.iterator();
+        Assert.assertEquals("a", iterator.next());
+        Assert.assertEquals("b", iterator.next());
+        iterator.remove();
+        queue.offer("c");
+        Assert.assertEquals("a", queue.poll());
+        Assert.assertEquals("c", queue.poll());
     }
 }
 
