@@ -77,6 +77,19 @@ public class ThreadPoolController {
 
     private static final String HTTP = "http://";
 
+    /**
+     * Only contact client addresses that a registered instance announced itself.
+     * An arbitrary caller-supplied address would turn these endpoints into an
+     * SSRF primitive against internal services.
+     */
+    private boolean isRegisteredClientAddress(String clientAddress) {
+        return baseInstanceRegistry.isRegisteredClientAddress(clientAddress);
+    }
+
+    private Result unregisteredClientAddress() {
+        return Results.failure(ErrorCodeEnum.VALIDATION_ERROR.getCode(), "clientAddress is not a registered client instance");
+    }
+
     @PostMapping("/query/page")
     public Result<IPage<ThreadPoolRespDTO>> queryNameSpacePage(@RequestBody ThreadPoolQueryReqDTO reqDTO) {
         return Results.success(threadPoolService.queryThreadPoolPage(reqDTO));
@@ -122,6 +135,9 @@ public class ThreadPoolController {
     @GetMapping("/run/state/{tpId}")
     public Result runState(@PathVariable("tpId") String tpId,
                            @RequestParam(value = "clientAddress") String clientAddress) {
+        if (!isRegisteredClientAddress(clientAddress)) {
+            return unregisteredClientAddress();
+        }
         String urlString = StringUtil.newBuilder(HTTP, clientAddress, "/run/state/", tpId);
         return HttpUtil.get(urlString, Result.class);
     }
@@ -129,6 +145,9 @@ public class ThreadPoolController {
     @GetMapping("/run/thread/state/{tpId}")
     public Result runThreadState(@PathVariable("tpId") String tpId,
                                  @RequestParam(value = "clientAddress") String clientAddress) {
+        if (!isRegisteredClientAddress(clientAddress)) {
+            return unregisteredClientAddress();
+        }
         String urlString = StringUtil.newBuilder(HTTP, clientAddress, "/run/thread/state/", tpId);
         return HttpUtil.get(urlString, Result.class);
     }
@@ -167,12 +186,18 @@ public class ThreadPoolController {
     @GetMapping("/web/base/info")
     public Result getPoolBaseState(@RequestParam(value = "mark") String mark,
                                    @RequestParam(value = "clientAddress") String clientAddress) {
+        if (!isRegisteredClientAddress(clientAddress)) {
+            return unregisteredClientAddress();
+        }
         String urlString = StringUtil.newBuilder(HTTP, clientAddress, "/web/base/info", "?mark=", mark);
         return HttpUtil.get(urlString, Result.class);
     }
 
     @GetMapping("/web/run/state")
     public Result getPoolRunState(@RequestParam(value = "clientAddress") String clientAddress) {
+        if (!isRegisteredClientAddress(clientAddress)) {
+            return unregisteredClientAddress();
+        }
         String urlString = StringUtil.newBuilder(HTTP, clientAddress, "/web/run/state");
         return HttpUtil.get(urlString, Result.class);
     }
