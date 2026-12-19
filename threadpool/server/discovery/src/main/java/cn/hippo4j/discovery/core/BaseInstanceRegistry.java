@@ -60,6 +60,49 @@ public class BaseInstanceRegistry implements InstanceRegistry<InstanceInfo> {
         return CollectionUtils.isEmpty(appNameLeaseMap) ? Collections.emptyList() : new ArrayList<>(appNameLeaseMap.values());
     }
 
+    /**
+     * Whether the given client address belongs to a currently registered instance.
+     *
+     * <p>The console builds outbound URLs from a caller-supplied {@code clientAddress}
+     * parameter. Only addresses that a client registered itself (its callback URL,
+     * {@code host:port} plus optional context path) may be contacted; anything else
+     * would let an authenticated user make the server request arbitrary internal
+     * destinations (SSRF).
+     *
+     * @param clientAddress caller-supplied client address
+     * @return true only if it exactly matches a registered instance callback URL
+     */
+    public boolean isRegisteredClientAddress(String clientAddress) {
+        if (clientAddress == null) {
+            return false;
+        }
+        String candidate = trimTrailingSlash(clientAddress.trim());
+        if (candidate.isEmpty()) {
+            return false;
+        }
+        for (Map<String, Lease<InstanceInfo>> leaseMap : registry.values()) {
+            if (leaseMap == null) {
+                continue;
+            }
+            for (Lease<InstanceInfo> lease : leaseMap.values()) {
+                InstanceInfo holder = lease == null ? null : lease.getHolder();
+                if (holder != null && holder.getCallBackUrl() != null
+                        && candidate.equals(trimTrailingSlash(holder.getCallBackUrl().trim()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String trimTrailingSlash(String value) {
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
+    }
+
     @Override
     public void register(InstanceInfo registrant) {
         Map<String, Lease<InstanceInfo>> registerMap = registry.get(registrant.getAppName());
