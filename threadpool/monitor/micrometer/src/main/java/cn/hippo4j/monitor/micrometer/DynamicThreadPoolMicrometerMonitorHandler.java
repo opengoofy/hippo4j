@@ -30,6 +30,7 @@ import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Tag;
 import org.springframework.core.env.Environment;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -87,6 +88,6 @@ public class DynamicThreadPoolMicrometerMonitorHandler extends AbstractDynamicTh
 
     @Override
     public String getType() {
-        return MonitorTypeEnum.MICROMETER.name().toLowerCase();
+        return MonitorTypeEnum.MICROMETER.name().toLowerCase(Locale.ROOT);
     }
 }

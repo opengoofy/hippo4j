@@ -46,6 +46,7 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -138,7 +139,7 @@ public class WebThreadPoolElasticSearchMonitorHandler extends AbstractWebThreadP
     }
     @Override
     public String getType() {
-        return MonitorTypeEnum.ELASTICSEARCH.name().toLowerCase();
+        return MonitorTypeEnum.ELASTICSEARCH.name().toLowerCase(Locale.ROOT);
     }
 
     /**
